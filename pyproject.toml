@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fon-translator"
+version = "0.1.0"
+description = "CPU-optimized bidirectional translator for Fon (Fongbe), French, and English powered by CTranslate2 INT8 and Hugging Face NLLB."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "ctranslate2>=4.0.0",
+    "transformers>=4.40.0",
+    "sentencepiece>=0.2.0",
+    "huggingface_hub>=0.23.0",
+    "fastapi>=0.110.0",
+    "uvicorn>=0.29.0",
+    "pydantic>=2.0.0",
+    "psutil>=5.9.0",
+    "onnxruntime>=1.18.0",
+    "av>=13.0.0",
+    "python-multipart>=0.0.9",
+]
+
+[project.scripts]
+fon-translate = "fon_translator.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["fon_translator*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

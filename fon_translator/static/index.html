@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fon Translator — Fɔngbè ↔ Français ↔ English (CPU)</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #182028;
+      --surface-2: #202b36;
+      --border: #2c3a47;
+      --text: #eef2f6;
+      --muted: #8fa0b3;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --gold: #f59e0b;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #132a24 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+    .container {
+      width: 100%;
+      max-width: 960px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .status-pill {
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    select, button {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    select:focus, textarea:focus, button:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    .swap-btn {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+      transition: transform 0.15s ease;
+    }
+    .swap-btn:hover { transform: rotate(180deg); border-color: var(--accent); }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .pane {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 170px;
+      resize: vertical;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: inherit;
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+    .kbd-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .kbd-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .key-btn {
+      padding: 4px 10px;
+      font-size: 0.92rem;
+      border-radius: 8px;
+      background: var(--surface-2);
+    }
+    .key-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .key-btn.recording {
+      border-color: #ef4444;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.16);
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .options select { padding: 6px 10px; font-size: 0.85rem; }
+    .primary-btn {
+      background: var(--accent);
+      color: #062118;
+      font-weight: 700;
+      border: none;
+      padding: 11px 22px;
+    }
+    .primary-btn:hover { background: var(--accent-hover); color: #fff; }
+    .primary-btn:disabled { opacity: 0.6; cursor: wait; }
+    .samples {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .sample-chip {
+      font-size: 0.8rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .sample-chip:hover { color: var(--text); border-color: var(--accent); }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Fon Translator <span class="badge">CPU · INT8</span></h1>
+        <p>Traduction bidirectionnelle Fɔngbè ↔ Français ↔ English (CTranslate2 · NLLB-200)</p>
+      </div>
+      <div class="status-pill" id="statusPill">Chargement du statut…</div>
+    </header>
+
+    <div class="card">
+      <div class="controls">
+        <select id="srcLang" aria-label="Langue source">
+          <option value="auto">Détection auto</option>
+          <option value="fr" selected>Français (fr)</option>
+          <option value="fon">Fɔngbè / Fon (fon)</option>
+          <option value="en">English (en)</option>
+        </select>
+        <button class="swap-btn" id="swapBtn" title="Inverser les langues">⇄</button>
+        <select id="tgtLang" aria-label="Langue cible">
+          <option value="fon" selected>Fɔngbè / Fon (fon)</option>
+          <option value="fr">Français (fr)</option>
+          <option value="en">English (en)</option>
+        </select>
+      </div>
+
+      <div class="grid">
+        <div class="pane">
+          <textarea id="srcText" placeholder="Saisissez votre texte ici… (Ctrl+Entrée pour traduire)"></textarea>
+          <div class="kbd-bar">
+            <span class="kbd-label">Clavier Fon :</span>
+            <button type="button" class="key-btn" data-char="ɔ">ɔ</button>
+            <button type="button" class="key-btn" data-char="ɛ">ɛ</button>
+            <button type="button" class="key-btn" data-char="ɖ">ɖ</button>
+            <button type="button" class="key-btn" data-char="ɲ">ɲ</button>
+            <button type="button" class="key-btn" data-char="ɣ">ɣ</button>
+            <button type="button" class="key-btn" data-char="&#x0301;" title="Ton haut (aigu)">◌́</button>
+            <button type="button" class="key-btn" data-char="&#x0300;" title="Ton bas (grave)">◌̀</button>
+            <button type="button" class="key-btn" data-char="&#x030C;" title="Ton montant (caron)">◌̌</button>
+            <button type="button" class="key-btn" data-char="&#x0302;" title="Circonflexe">◌̂</button>
+            <button type="button" class="key-btn" data-char="&#x0303;" title="Nasale (tilde)">◌̃</button>
+          </div>
+          <div class="kbd-bar">
+            <span class="kbd-label">Audio Fon :</span>
+            <button type="button" class="key-btn" id="micBtn" title="Dicter en Fon via le microphone">🎤 Dicter (Fon)</button>
+            <button type="button" class="key-btn" id="uploadAudioBtn" title="Importer un fichier audio Fon (.ogg, .wav, .mp3, .m4a, .webm)">📁 Importer audio</button>
+            <input type="file" id="audioFileInput" accept="audio/*,.ogg,.opus,.webm,.m4a,.mp3,.wav" style="display:none;" />
+          </div>
+        </div>
+        <div class="pane">
+          <textarea id="tgtText" readonly placeholder="La traduction apparaîtra ici…"></textarea>
+          <div class="meta">
+            <span id="metaInfo">Prêt</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="key-btn" id="listenBtn" title="Lire le texte en Fon (TTS)">🔊 Écouter</button>
+              <button type="button" class="key-btn" id="copyBtn">Copier</button>
+            </div>
+          </div>
+          <audio id="ttsAudio" controls style="display:none; width:100%; margin-top:4px; height:34px;"></audio>
+        </div>
+      </div>
+
+      <div class="actions">
+        <div class="options">
+          <label>Mode :
+            <select id="beamSelect">
+              <option value="4" selected>Qualité (beam=4)</option>
+              <option value="1">Rapide CPU (beam=1)</option>
+            </select>
+          </label>
+          <label>En ↔ Fon :
+            <select id="strategySelect">
+              <option value="pivot" selected>Pivot FR (précis)</option>
+              <option value="direct">Direct (1 passe)</option>
+            </select>
+          </label>
+        </div>
+        <button class="primary-btn" id="translateBtn">Traduire</button>
+      </div>
+    </div>
+
+    <div class="samples">
+      <span class="kbd-label">Exemples :</span>
+      <button class="sample-chip" data-src="fr" data-tgt="fon" data-text="Bonjour, comment allez-vous aujourd'hui ?">FR→FON : Bonjour…</button>
+      <button class="sample-chip" data-src="fr" data-tgt="fon" data-text="Je veux acheter du pain au marché.">FR→FON : Marché…</button>
+      <button class="sample-chip" data-src="fon" data-tgt="fr" data-text="A fɔ́n ganjí à ?">FON→FR : A fɔ́n ganjí à ?</button>
+      <button class="sample-chip" data-src="en" data-tgt="fon" data-text="Hello, how are you today?">EN→FON : Hello…</button>
+      <button class="sample-chip" data-src="fon" data-tgt="en" data-text="Un jló ná xɔ wɔ̌xúxú ɖo aximɛ.">FON→EN : Marché…</button>
+    </div>
+  </div>
+
+  <script>
+    const srcLang = document.getElementById("srcLang");
+    const tgtLang = document.getElementById("tgtLang");
+    const srcText = document.getElementById("srcText");
+    const tgtText = document.getElementById("tgtText");
+    const translateBtn = document.getElementById("translateBtn");
+    const swapBtn = document.getElementById("swapBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const listenBtn = document.getElementById("listenBtn");
+    const ttsAudio = document.getElementById("ttsAudio");
+    const metaInfo = document.getElementById("metaInfo");
+    const statusPill = document.getElementById("statusPill");
+    const beamSelect = document.getElementById("beamSelect");
+    const strategySelect = document.getElementById("strategySelect");
+    const micBtn = document.getElementById("micBtn");
+    const uploadAudioBtn = document.getElementById("uploadAudioBtn");
+    const audioFileInput = document.getElementById("audioFileInput");
+
+    let mediaRecorder = null;
+    let recordedChunks = [];
+
+    async function refreshHealth() {
+      try {
+        const res = await fetch("/api/health");
+        const data = await res.json();
+        statusPill.textContent = data.loaded
+          ? `Modèle prêt · RAM ${data.rss_mb} Mo · ${data.intra_threads} threads`
+          : `En veille · RAM ${data.rss_mb} Mo`;
+      } catch {
+        statusPill.textContent = "API hors ligne";
+      }
+    }
+
+    async function doTranslate() {
+      const text = srcText.value.trim();
+      if (!text) return;
+      translateBtn.disabled = true;
+      metaInfo.textContent = "Traduction en cours sur CPU…";
+      try {
+        const res = await fetch("/api/translate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text,
+            source_lang: srcLang.value,
+            target_lang: tgtLang.value,
+            beam_size: Number(beamSelect.value),
+            strategy: strategySelect.value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Erreur API");
+        tgtText.value = data.translated_text;
+        metaInfo.textContent = `${data.source_lang} → ${data.target_lang} · ${data.latency_ms} ms · ${data.route}${data.cached ? " · cache" : ""}`;
+        statusPill.textContent = `Modèle prêt · RAM ${data.rss_mb} Mo`;
+      } catch (err) {
+        metaInfo.textContent = `Erreur : ${err.message}`;
+      } finally {
+        translateBtn.disabled = false;
+      }
+    }
+
+    swapBtn.addEventListener("click", () => {
+      if (srcLang.value === "auto") return;
+      const tmpLang = srcLang.value;
+      srcLang.value = tgtLang.value;
+      tgtLang.value = tmpLang;
+      const tmpText = srcText.value;
+      srcText.value = tgtText.value;
+      tgtText.value = tmpText;
+    });
+
+    translateBtn.addEventListener("click", doTranslate);
+    srcText.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") doTranslate();
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      if (!tgtText.value) return;
+      await navigator.clipboard.writeText(tgtText.value);
+      copyBtn.textContent = "Copié !";
+      setTimeout(() => (copyBtn.textContent = "Copier"), 1200);
+    });
+
+    listenBtn.addEventListener("click", async () => {
+      const fonText = tgtLang.value === "fon" ? tgtText.value.trim() : srcText.value.trim();
+      if (!fonText) {
+        metaInfo.textContent = "Aucun texte Fon à lire.";
+        return;
+      }
+      listenBtn.disabled = true;
+      listenBtn.textContent = "⏳ Synthèse…";
+      try {
+        const res = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: fonText }),
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || "Erreur TTS");
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        ttsAudio.src = url;
+        ttsAudio.style.display = "block";
+        await ttsAudio.play();
+        const dur = res.headers.get("X-Duration-Seconds");
+        if (dur) metaInfo.textContent = `Audio Fon généré (${dur} s)`;
+      } catch (err) {
+        metaInfo.textContent = `Erreur audio : ${err.message}`;
+      } finally {
+        listenBtn.disabled = false;
+        listenBtn.textContent = "🔊 Écouter";
+      }
+    });
+
+    document.querySelectorAll(".key-btn[data-char]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ch = btn.dataset.char;
+        const start = srcText.selectionStart;
+        const end = srcText.selectionEnd;
+        srcText.value = srcText.value.slice(0, start) + ch + srcText.value.slice(end);
+        srcText.focus();
+        srcText.selectionStart = srcText.selectionEnd = start + ch.length;
+      });
+    });
+
+    document.querySelectorAll(".sample-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        srcLang.value = chip.dataset.src;
+        tgtLang.value = chip.dataset.tgt;
+        srcText.value = chip.dataset.text;
+        doTranslate();
+      });
+    });
+
+    async function transcribeAndTranslateAudio(blob, filename) {
+      srcLang.value = "fon";
+      if (tgtLang.value === "fon") {
+        tgtLang.value = "fr";
+      }
+      translateBtn.disabled = true;
+      uploadAudioBtn.disabled = true;
+      micBtn.disabled = true;
+      metaInfo.textContent = "Transcription Fon (ASR) + traduction en cours…";
+      try {
+        const formData = new FormData();
+        formData.append("file", blob, filename || "audio.webm");
+        formData.append("target_lang", tgtLang.value);
+        formData.append("beam_size", beamSelect.value);
+        formData.append("strategy", strategySelect.value);
+
+        const res = await fetch("/api/asr", {
+          method: "POST",
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Erreur ASR");
+        srcText.value = data.fon_text || "";
+        tgtText.value = data.translated_text || "";
+        metaInfo.textContent = `Audio ${data.duration_s} s · ASR ${data.asr_latency_ms} ms + Trad ${data.translate_latency_ms} ms (${data.route})`;
+        refreshHealth();
+      } catch (err) {
+        metaInfo.textContent = `Erreur audio : ${err.message}`;
+      } finally {
+        translateBtn.disabled = false;
+        uploadAudioBtn.disabled = false;
+        micBtn.disabled = false;
+      }
+    }
+
+    uploadAudioBtn.addEventListener("click", () => audioFileInput.click());
+    audioFileInput.addEventListener("change", async () => {
+      const file = audioFileInput.files[0];
+      if (!file) return;
+      await transcribeAndTranslateAudio(file, file.name);
+      audioFileInput.value = "";
+    });
+
+    micBtn.addEventListener("click", async () => {
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        metaInfo.textContent = "Enregistrement micro non supporté par ce navigateur.";
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          micBtn.classList.remove("recording");
+          micBtn.textContent = "🎤 Dicter (Fon)";
+          const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+          if (blob.size > 0) {
+            await transcribeAndTranslateAudio(blob, "micro.webm");
+          }
+        };
+        mediaRecorder.start();
+        micBtn.classList.add("recording");
+        micBtn.textContent = "⏹ Arrêter";
+        metaInfo.textContent = "Enregistrement en cours… Parlez en Fon puis cliquez sur Arrêter.";
+      } catch (err) {
+        metaInfo.textContent = `Accès micro refusé : ${err.message}`;
+      }
+    });
+
+    refreshHealth();
+  </script>
+</body>
+</html>
